@@ -1,6 +1,6 @@
 <?php
 /**
- * X-admin v0.1.5 安装脚本
+ * X-admin v0.1.6 安装脚本
  * 首次访问自动跳转至此。创建数据库表、写入默认数据、生成首个静态首页。
  */
 require_once __DIR__ . '/../config.php';
@@ -38,7 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (post('act') === 'install')) {
             'site_keywords'     => 'X-admin,CMS,SQLite,PHP',
             'site_url'          => SITE_URL,
             'site_icp'          => '',
-            'site_footer'       => 'Powered by X-admin v0.1.5 | MIT License',
+            'site_footer'       => 'Powered by X-admin v0.1.6 | MIT License',
             'theme'             => DEFAULT_THEME,
             'posts_per_page'    => '10',
             'admin_email'       => '',

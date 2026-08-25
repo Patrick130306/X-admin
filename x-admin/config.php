@@ -1,6 +1,6 @@
 <?php
 /**
- * X-admin v0.1.5 全局配置文件
+ * X-admin v0.1.6 全局配置文件
  * MIT License - 开源免费，可自由修改分发
  *
  * 动静分离 CMS：后台 PHP 动态管理，前端纯静态 HTML 直出
@@ -56,4 +56,4 @@ define('DEFAULT_THEME', 'default');
 date_default_timezone_set('Asia/Shanghai');
 
 // ====== 版本 ======
-define('XA_VERSION', '0.1.5');
+define('XA_VERSION', '0.1.6');

@@ -1,6 +1,6 @@
 <?php
 /**
- * X-admin v0.1.5 入口文件
+ * X-admin v0.1.6 入口文件
  *
  * 设计理念：动静分离。
  * - 前端站点由站点根目录下的静态 HTML 直接提供，Nginx/Apache 直出不经过 PHP

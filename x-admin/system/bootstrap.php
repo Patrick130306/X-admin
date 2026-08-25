@@ -1,6 +1,6 @@
 <?php
 /**
- * X-admin v0.1.5 系统启动引导
+ * X-admin v0.1.6 系统启动引导
  * 加载核心类、启动会话、连接数据库、初始化钩子
  */
 
@@ -56,23 +56,25 @@ function hook() {
     return $h;
 }
 
-// 系统设置缓存
+// 系统设置缓存（使用全局变量，便于 set_setting 同请求内刷新）
 function setting($key, $default = null) {
-    static $cache = null;
-    if ($cache === null) {
-        $cache = [];
+    global $XA_SETTINGS_CACHE;
+    if ($XA_SETTINGS_CACHE === null) {
+        $XA_SETTINGS_CACHE = [];
         try {
             foreach (db()->all("SELECT k, v FROM settings") as $r) {
-                $cache[$r['k']] = $r['v'];
+                $XA_SETTINGS_CACHE[$r['k']] = $r['v'];
             }
         } catch (Throwable $e) { /* 表可能未建 */ }
     }
-    return $cache[$key] ?? $default;
+    return $XA_SETTINGS_CACHE[$key] ?? $default;
 }
 
-// 写入设置（兼容旧版 SQLite，使用 INSERT OR REPLACE）
+// 写入设置（兼容旧版 SQLite，使用 INSERT OR REPLACE），同步刷新缓存
 function set_setting($key, $value) {
     db()->run("INSERT OR REPLACE INTO settings(k,v) VALUES(:k,:v)", [':k'=>$key, ':v'=>(string)$value]);
+    global $XA_SETTINGS_CACHE;
+    if (is_array($XA_SETTINGS_CACHE)) $XA_SETTINGS_CACHE[$key] = (string)$value;
 }
 
 // 全局当前管理员

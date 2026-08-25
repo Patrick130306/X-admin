@@ -7,5 +7,5 @@ return [
     'author'      => 'X-admin',
     'homepage'    => 'https://github.com/',
     'description' => 'X-admin 官方默认主题，简洁现代，响应式布局，适合博客与内容站。',
-    'screenshot'  => 'screenshot.png',
+    'screenshot'  => 'screenshot.jpg',
 ];

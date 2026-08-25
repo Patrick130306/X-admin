@@ -44,8 +44,8 @@ if (is_dir(THEMES_PATH)) {
 <div class="grid grid-2" style="grid-template-columns:repeat(auto-fill,minmax(380px,1fr))">
   <?php foreach ($themes as $slug => $m): ?>
     <div class="card" style="padding:0;overflow:hidden;border:2px solid <?= $slug===$cur?'var(--pri)':'var(--border)' ?>">
-      <?php $shot = $m['dir'].'/screenshot.png'; if (is_file($shot)): ?>
-        <div style="background:url('themes/<?= e($slug) ?>/screenshot.png') center/cover;height:160px;background-color:#f3f4f6"></div>
+      <?php $shotFile = $m['screenshot'] ?? 'screenshot.png'; $shot = $m['dir'].'/'.$shotFile; if (is_file($shot)): ?>
+        <div style="background:url('themes/<?= e($slug) ?>/<?= e($shotFile) ?>') center/cover;height:160px;background-color:#f3f4f6"></div>
       <?php else: ?>
         <div style="height:120px;background:linear-gradient(135deg,#6366f1,#a855f7);display:flex;align-items:center;justify-content:center;color:#fff;font-size:32px;font-weight:800"><?= e(strtoupper(substr($slug,0,2))) ?></div>
       <?php endif; ?>

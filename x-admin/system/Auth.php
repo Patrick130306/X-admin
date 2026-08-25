@@ -1,6 +1,6 @@
 <?php
 /**
- * X-admin v0.1.5 认证与安全
+ * X-admin v0.1.6 认证与安全
  *
  * - 密码使用 password_hash (bcrypt)
  * - CSRF Token 生成与校验

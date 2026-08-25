@@ -1,6 +1,6 @@
 <?php
 /**
- * X-admin v0.1.5 数据库封装（SQLite3 + PDO 预处理语句）
+ * X-admin v0.1.6 数据库封装（SQLite3 + PDO 预处理语句）
  *
  * 单例 Database，所有 SQL 使用参数绑定，杜绝 SQL 注入。
  * 全局通过 db() 获取实例，如 db()->one('SELECT ...', [...])

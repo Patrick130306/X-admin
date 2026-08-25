@@ -1,6 +1,6 @@
 <?php
 /**
- * X-admin v0.1.5 静态 HTML 生成器
+ * X-admin v0.1.6 静态 HTML 生成器
  *
  * 将后台内容渲染为主题模板并写入站点根目录，
  * 前端由 Nginx/Apache 直出静态 HTML，完全不经过 PHP。
