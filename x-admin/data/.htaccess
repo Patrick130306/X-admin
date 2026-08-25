@@ -1,0 +1,8 @@
+# 完全禁止 web 访问 data 目录（保护 SQLite 数据库）
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>

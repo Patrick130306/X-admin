@@ -1,0 +1,25 @@
+# X-admin 代码目录（x-admin/）Apache 安全配置
+# 防止敏感文件被直接访问
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # 禁止访问 data/ 目录（SQLite 数据库）
+    RewriteRule ^data/ - [F,L]
+
+    # 禁止访问 system/ 目录下的敏感文件
+    RewriteRule ^system/.*\.(db|sqlite|sqlite3|log|md|txt|sql)$ - [F,L]
+
+    # 禁止访问配置文件与隐藏文件
+    RewriteRule ^(config\.php|\.htaccess)$ - [F,L]
+</IfModule>
+
+# 直接拒绝敏感扩展名（即使 mod_rewrite 不可用也生效）
+<FilesMatch "\.(db|sqlite|sqlite3|log|sql)$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+# 禁止显示目录列表
+Options -Indexes
+AddDefaultCharset UTF-8

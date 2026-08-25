@@ -1,0 +1,55 @@
+# ============================================================
+# X-admin v0.1 Nginx 配置示例
+# 理念：前端纯静态直出，不经过 PHP；后台走 PHP
+#
+# 目录结构：站点根目录 = 项目根目录（静态文件直出）
+#           PHP 代码位于 x-admin/ 子目录
+# ============================================================
+
+# 方案 A（推荐）：静态站点与后台同一域名，前端走站点根目录静态直出
+server {
+    listen       80;
+    server_name  your-domain.com;
+    root         /var/www/x-admin;     # 项目根目录（站点根）
+    index        index.html index.php;
+    charset      utf-8;
+
+    # ---- 前端静态直出（不经过 PHP）----
+    # 静态文件直接由根目录命中：/、/article/xxx.html、/category/xxx.html、
+    # /tag/xxx.html、/page/xxx.html、/search.html、/assets/、/uploads/、
+    # /sitemap.xml、/rss.xml、/robots.txt、/search-index.json
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    # ---- 后台（PHP）----
+    location /x-admin/admin/ {
+        # 允许 PHP 解析（按你的 PHP-FPM 配置调整）
+        # fastcgi_pass   unix:/var/run/php/php8.1-fpm.sock;
+        # fastcgi_pass   127.0.0.1:9000;
+        fastcgi_index  index.php;
+        fastcgi_param  SCRIPT_FILENAME $document_root$fastcgi_script_name;
+        include        fastcgi_params;
+    }
+    location ~ \.php$ {
+        # 仅 x-admin/ 下允许执行 PHP
+        # fastcgi_pass   127.0.0.1:9000;
+        # fastcgi_param  SCRIPT_FILENAME $document_root$fastcgi_script_name;
+        # include        fastcgi_params;
+        deny all;  # 默认拒绝根目录其它 PHP 直连
+    }
+
+    # ---- 安全：禁止访问敏感目录 ----
+    location ^~ /x-admin/data/    { deny all; return 403; }
+    location ^~ /x-admin/system/  { deny all; return 403; }
+    location ~ /\.ht              { deny all; return 403; }
+    location ~ \.(db|sqlite|sqlite3|log|sql)$ { deny all; return 403; }
+}
+
+# 方案 B：仅前端独立部署（仅托管静态根，不含后台）
+# server {
+#     listen 80; server_name www.your-domain.com;
+#     root /var/www/x-admin;
+#     index index.html;
+#     location / { try_files $uri $uri/ /index.html; }
+# }

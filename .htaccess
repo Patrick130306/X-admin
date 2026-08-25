@@ -1,0 +1,33 @@
+# X-admin 站点根目录 Apache 配置
+# 静态文件直出，PHP 代码位于 x-admin/ 子目录
+
+# 默认首页（静态 HTML 优先）
+DirectoryIndex index.html index.php
+AddDefaultCharset UTF-8
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # 禁止访问代码目录下的敏感文件（数据库、配置、源码备份等）
+    RewriteRule ^x-admin/data/ - [F,L]
+    RewriteRule ^x-admin/.*\.(db|sqlite|sqlite3|log|md|sql|json)$ - [F,L]
+    RewriteRule ^x-admin/(config\.php|\.htaccess)$ - [F,L]
+
+    # 禁止访问项目文档（README/CHANGELOG 不对外暴露）
+    RewriteRule ^(README|CHANGELOG)\.md$ - [F,L]
+
+    # 保护搜索索引等生成文件无需隐藏；uploads 允许访问
+</IfModule>
+
+# 直接拒绝敏感扩展名（即使 mod_rewrite 不可用）
+<FilesMatch "\.(db|sqlite|sqlite3|log|sql)$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+<FilesMatch "^(config\.php|\.htaccess)$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+# 禁止显示目录列表
+Options -Indexes

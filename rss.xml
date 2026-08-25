@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+<channel>
+<title>X-admin 内容管理系统</title><link>http://localhost</link><description>基于 PHP + SQLite3 的轻量级动静分离 CMS</description>
+<item><title>欢迎使用 X-admin</title><link>http://localhost/article/welcome-to-xadmin.html</link><description>欢迎使用 X-admin X-admin 是一套基于 PHP + SQLite3 的轻量级内容管理系统。 核心特性 动静分离：后台动态管理，前端纯静态 HTML 直出极致轻量：单文件 SQLite 数据库，零配置上传即用模板化：原生 PHP 模板引擎，多主题切换插件化：钩子系统，功能可扩展开源免费：MIT 协议 首次使用请在后台【系统设置】修改站点信息，并在【数据库管理】中生成静态首页。 echo...</description><pubDate>Mon, 24 Aug 2026 22:19:35 +0800</pubDate></item>
+</channel></rss>
