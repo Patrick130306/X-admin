@@ -25,10 +25,11 @@ define('WEB_ROOT', str_replace('\\', '/', dirname(__DIR__)));
 define('SYSTEM_PATH', ROOT_PATH . '/system');
 define('ADMIN_PATH', ROOT_PATH . '/admin');
 define('DATA_PATH', ROOT_PATH . '/data');
-define('CONTENT_PATH', WEB_ROOT);                 // 静态 HTML 直接输出到站点根目录
 define('THEMES_PATH', ROOT_PATH . '/themes');
 define('PLUGINS_PATH', ROOT_PATH . '/plugins');
-define('UPLOADS_PATH', WEB_ROOT . '/uploads');    // 上传文件保存到站点根目录下，确保前端可访问
+// 以下两个路径支持外部覆盖（CI 构建/CLI 脚本可提前 define 指向独立输出目录）
+if (!defined('CONTENT_PATH'))  define('CONTENT_PATH',  WEB_ROOT);                // 静态 HTML 输出根（默认站点根目录）
+if (!defined('UPLOADS_PATH'))  define('UPLOADS_PATH',  WEB_ROOT . '/uploads');   // 上传文件目录
 
 // ====== 数据库配置（单文件 SQLite3，零配置）======
 define('DB_FILE', DATA_PATH . '/xadmin.db');

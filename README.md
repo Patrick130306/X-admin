@@ -31,11 +31,14 @@ X-admin 是一套开源、免费、可自由修改分发的轻量级 CMS。核�
 ├── sitemap.xml                 站点地图
 ├── robots.txt                  爬虫规则
 ├── .htaccess                   Apache 安全配置
+├── .gitignore                  Git 忽略规则
+├── .github/workflows/deploy.yml  GitHub Pages 自动部署工作流
 ├── README.md                   项目说明（本文件）
 ├── CHANGELOG.md                更新记录
 └── x-admin/                    PHP 代码子目录
     ├── config.php              全局配置（路径常量、站点信息）
     ├── index.php               入口（跳转后台/安装）
+    ├── build.php               CLI 构建脚本（CI/本地预览，输出 dist/）
     ├── .htaccess               代码目录安全配置
     ├── admin/                  后台管理
     │   ├── _init.php           后台公共初始化（会话、CSRF、侧栏）
@@ -153,6 +156,30 @@ server {
 
 ### 最简部署（无 Rewrite）
 不支持伪静态的免费主机，直接将 web 根指向项目根目录，访问 `/index.html`、`/article/xxx.html`；后台通过 `/x-admin/admin/` 访问。
+
+### GitHub Pages 自动部署（CI 构建）
+项目内置 GitHub Actions 工作流，推送到 `main`/`master` 分支自动构建纯静态站点并部署到 GitHub Pages，**无需服务器**。
+
+**配置步骤：**
+1. 将项目推送到 GitHub 仓库。
+2. 进入仓库 **Settings → Pages → Source**，选择 **GitHub Actions**。
+3. 推送代码到 `main`/`master` 分支，工作流自动触发。
+4. 构建完成后，访问 `https://<用户名>.github.io/<仓库名>/` 查看站点。
+
+**工作原理：**
+- 工作流 `.github/workflows/deploy.yml` 自动识别站点类型：
+  - 用户站点（仓库名 `<user>.github.io`）→ URL `https://<user>.github.io`
+  - 项目站点（其他仓库名）→ URL `https://<user>.github.io/<repo>`
+- 执行 `x-admin/build.php` 读取 SQLite 数据库，渲染全站静态文件到 `dist/` 目录
+- 上传 `dist/` 为 Pages artifact，部署到 GitHub Pages
+- 生成 `.nojekyll` 跳过 Jekyll 处理，确保 `_` 开头文件正常
+
+**注意事项：**
+- 数据库文件 `x-admin/data/xadmin.db` 需提交到仓库（`.gitignore` 默认忽略 `.db`，请用 `git add -f x-admin/data/xadmin.db` 强制提交）
+- 上传文件 `uploads/` 默认已纳入版本控制，CI 部署会自动包含
+- 静态文件使用相对路径，在 GitHub Pages 子路径下也能正常加载样式
+- 本地预览构建：`php x-admin/build.php`（输出到 `dist/`，可用任意静态服务器预览）
+- 自定义域名：在仓库根目录放 `CNAME` 文件（含域名），并在 DNS 配置 CNAME 指向 `<user>.github.io`
 
 ---
 

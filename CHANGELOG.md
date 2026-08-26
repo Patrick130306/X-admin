@@ -4,6 +4,17 @@
 
 ## v0.1.6 — 2026-08-25
 
+### 新增：GitHub Pages 自动部署
+- 新增 `.github/workflows/deploy.yml`：推送到 main/master 自动构建并部署到 GitHub Pages
+- 工作流自动识别站点类型（用户站点 `user.github.io` / 项目站点 `user.github.io/repo`），计算正确的 site_url
+- 新增 `x-admin/build.php` CLI 构建脚本：将数据库内容渲染为纯静态文件，输出到独立 `dist/` 目录
+  - 支持环境变量 `SITE_URL`（站点 URL，影响 RSS/Sitemap 绝对路径）
+  - 支持环境变量 `OUTPUT_DIR`（输出目录，默认 `dist`）
+  - 临时覆盖 site_url 后自动恢复，本地运行不污染数据库
+  - 自动复制 `uploads/`、创建 `.nojekyll`
+- `config.php` 的 `CONTENT_PATH`、`UPLOADS_PATH` 加 `if(!defined())` 保护，支持 CI 脚本提前覆盖输出目录
+- 新增 `.gitignore`：忽略 `dist/`、数据库运行时文件、临时脚本
+
 ### 新增：两套精美可商用主题
 
 #### Paper（极简博客主题）

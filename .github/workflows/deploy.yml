@@ -1,0 +1,76 @@
+name: Deploy to GitHub Pages
+
+# 触发条件：推送到 main/master 分支，或手动触发
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+# 权限：读取代码 + 写入 Pages + 生成 OIDC token
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 同一时间只允许一个部署任务运行
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build static site
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_sqlite, mbstring, fileinfo
+          coverage: none
+
+      - name: Compute GitHub Pages URL
+        id: pages
+        run: |
+          OWNER="${GITHUB_REPOSITORY%/*}"
+          REPO="${GITHUB_REPOSITORY#*/}"
+          if [[ "$REPO" == "${OWNER}.github.io" ]]; then
+            # 用户/组织站点：https://owner.github.io
+            echo "url=https://${OWNER}.github.io" >> "$GITHUB_OUTPUT"
+            echo "site_type=user" >> "$GITHUB_OUTPUT"
+            echo "::notice::用户站点 → https://${OWNER}.github.io"
+          else
+            # 项目站点：https://owner.github.io/repo
+            echo "url=https://${OWNER}.github.io/${REPO}" >> "$GITHUB_OUTPUT"
+            echo "site_type=project" >> "$GITHUB_OUTPUT"
+            echo "::notice::项目站点 → https://${OWNER}.github.io/${REPO}"
+          fi
+
+      - name: Build static site
+        env:
+          SITE_URL: ${{ steps.pages.outputs.url }}
+        run: php x-admin/build.php
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./dist
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    # 部署环境（GitHub Pages 要求）
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,30 @@
+# 构建输出目录（本地/CI 构建）
+dist/
+
+# 数据库文件（CI 部署需强制提交：git add -f x-admin/data/xadmin.db）
+x-admin/data/*.db
+x-admin/data/*.sqlite
+x-admin/data/*.sqlite3
+x-admin/data/*.log
+x-admin/data/backups/
+
+# 上传文件（默认纳入版本控制，CI 部署会自动包含；不想提交可取消下行注释）
+# uploads/
+
+# IDE / 编辑器
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# 系统文件
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 临时文件
+*.tmp
+*.bak
+_upgrade_*.php
+_test_*.php
