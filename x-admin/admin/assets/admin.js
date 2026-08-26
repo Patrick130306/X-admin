@@ -191,4 +191,88 @@
       if(!confirm(f.dataset.delete)){ e.preventDefault(); }
     });
   });
+
+  /* ---- CSRF Token 心跳续期（每 30 分钟刷新，防止页面停留过久过期）---- */
+  (function(){
+    if (!csrf) return;
+    var CSRF_REFRESH_MS = 30 * 60 * 1000; // 30 分钟
+    var WARN_MS            = 55 * 60 * 1000; // 55 分钟提醒（CSRF 有效期 1h）
+    var pingedAt = Date.now();
+    var warned = false;
+
+    function applyNewToken(t) {
+      if (!t) return;
+      csrf = window.XA_CSRF = t;
+      document.querySelectorAll('input[name="_csrf"]').forEach(function(i){ i.value = t; });
+    }
+
+    function refreshToken() {
+      try {
+        fetch('api/csrf.php', {
+          method: 'GET',
+          credentials: 'same-origin',
+          headers: { 'Accept': 'application/json' }
+        }).then(function(r){ return r.json(); })
+          .then(function(res){ if (res && res.token) applyNewToken(res.token); pingedAt = Date.now(); warned = false; });
+      } catch (e) {}
+    }
+
+    setInterval(function(){
+      if ((Date.now() - pingedAt) >= CSRF_REFRESH_MS) refreshToken();
+      if (!warned && (Date.now() - pingedAt) >= WARN_MS) {
+        warned = true;
+        if (confirm('页面停留时间较长，表单可能即将过期。是否刷新验证继续编辑？\n（点击"确定"即可刷新验证，已填写内容不会丢失）')) {
+          refreshToken();
+        }
+      }
+    }, 60 * 1000); // 每分钟检查一次
+
+    if ((Date.now() - pingedAt) >= CSRF_REFRESH_MS) refreshToken();
+  })();
+
+  /* ---- 表单草稿自动保存（防止 419 跳转丢失已填写内容）---- */
+  (function(){
+    var form = document.getElementById('article-form');
+    if (!form) return;
+    var title = document.getElementById('title');
+    var md    = document.getElementById('content_md');
+    // 草稿 key：按页面 id 区分不同文章编辑页
+    var pageId = (form.querySelector('input[name="type"]').value || 'article') + '-' +
+                 (new URLSearchParams(location.search).get('id') || 'new');
+    var KEY = 'xa_draft_' + pageId;
+
+    // 加载草稿
+    try {
+      var d = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (d) {
+        var need = [];
+        if (title && d.title && d.title !== title.value) need.push('标题');
+        if (md && d.content_md && d.content_md !== md.value) need.push('正文');
+        if (need.length && confirm('检测到未保存的草稿（' + need.join('、') + '），是否恢复？')) {
+          if (title && d.title) title.value = d.title;
+          if (md && d.content_md) md.value = d.content_md;
+          if (md && d.content_md) md.dispatchEvent(new Event('input'));
+        }
+      }
+    } catch (e) {}
+
+    // 自动保存
+    var tm = null;
+    function save() {
+      if (!title && !md) return;
+      try {
+        localStorage.setItem(KEY, JSON.stringify({
+          t: Date.now(),
+          title: title ? title.value : '',
+          content_md: md ? md.value : ''
+        }));
+      } catch (e) {}
+    }
+    if (title) title.addEventListener('input', function(){ clearTimeout(tm); tm = setTimeout(save, 1500); });
+    if (md)    md.addEventListener('input',    function(){ clearTimeout(tm); tm = setTimeout(save, 1500); });
+    window.addEventListener('beforeunload', save);
+
+    // 成功提交时清除草稿
+    form.addEventListener('submit', function(){ try { localStorage.removeItem(KEY); } catch(e){} });
+  })();
 })();
