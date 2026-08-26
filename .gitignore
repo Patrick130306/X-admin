@@ -1,8 +1,17 @@
 # 构建输出目录（本地/CI 构建）
 dist/
+article/
+category/
+page/
+tag/
+index.html
+rss.xml
+search-index.json
+search.html
+sitemap.xml
 
 # 数据库文件（CI 部署需强制提交：git add -f x-admin/data/xadmin.db）
-x-admin/data/*.db
+# x-admin/data/*.db
 x-admin/data/*.sqlite
 x-admin/data/*.sqlite3
 x-admin/data/*.log
