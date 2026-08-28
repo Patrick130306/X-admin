@@ -100,11 +100,11 @@ return [
 
 ### article.php 变量
 
-| 变量      | 类型    | 说明                     | <br /> |
-| ------- | ----- | ---------------------- | :----- |
-| `$item` | array | 文章数据（结构同 \$items 元素）   | <br /> |
-| `$prev` | array | 上一篇文章（id, title, slug） | <br /> |
-| `$next` | array | 下一篇文章（id, title, slug） | <br /> |
+| 变量      | 类型    | 说明                     |
+| ------- | ----- | ---------------------- |
+| `$item` | array | 文章数据（结构同 \$items 元素）   |
+| `$prev` | array | 上一篇文章（id, title, slug） |
+| `$next` | array | 下一篇文章（id, title, slug） |
 
 ### page.php 变量
 
