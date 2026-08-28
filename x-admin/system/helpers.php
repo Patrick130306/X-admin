@@ -41,15 +41,29 @@ function rand_str($len = 16) {
 /** URL slug 生成（兼容中文：清洗为空时返回 fallback） */
 function make_slug($str, $fallback = '') {
     $str = trim($str);
-    // 转小写
     $str = strtolower($str);
     // 空格/常见分隔符 -> -
     $str = preg_replace('/[\s_]+/u', '-', $str);
-    // 保留中文字母数字与连字符，其余删除
-    $str = preg_replace('/[^\p{L}\p{N}-]+/u', '', $str);
-    // 合并多个连字符
-    $str = preg_replace('/-+/', '-', $str);
-    $str = trim($str, '-');
+
+    // 优先提取 ASCII 英文/数字部分（如有英文用英文）
+    $ascii = preg_replace('/[^a-z0-9\-]+/', '', $str);
+    $ascii = preg_replace('/-+/', '-', $ascii);
+    $ascii = trim($ascii, '-');
+
+    if ($ascii !== '') {
+        // 有英文部分，直接使用
+        $str = $ascii;
+    } else {
+        // 纯中文（无 ASCII 字母数字）：转拼音
+        if (!function_exists('zh2pinyin')) require_once SYSTEM_PATH . '/pinyin.php';
+        $pinyin = zh2pinyin($str);
+        // 只保留拼音字母数字和连字符
+        $pinyin = preg_replace('/[^a-z0-9\-]+/', '', $pinyin);
+        $pinyin = preg_replace('/-+/', '-', $pinyin);
+        $pinyin = trim($pinyin, '-');
+        $str = $pinyin;
+    }
+
     if ($str === '') {
         $str = $fallback !== '' ? $fallback : ('post-' . substr(md5(uniqid('', true)), 0, 8));
     }

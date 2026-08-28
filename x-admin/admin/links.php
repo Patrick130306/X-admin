@@ -20,14 +20,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $data = ['name'=>$name,'url'=>$url,'description'=>$desc,'sort'=>$sort,'status'=>$status,'logo'=>$logo];
         if ($id) { db()->update('links',$data,'id=:id',[':id'=>$id]); flash('ok','链接已更新'); }
         else { $data['created_at']=date('Y-m-d H:i:s'); db()->insert('links',$data); flash('ok','链接已创建'); }
-        // 友链会出现在静态页脚，需重新生成
-        try { (new StaticGenerator())->generateIndex(); } catch(Throwable $e){}
+        // 友链出现在所有页面页脚，需全量重新生成
+        try { (new StaticGenerator())->generateAll(); } catch(Throwable $e){ flash('err','静态生成失败：'.$e->getMessage()); }
         redirect('links.php');
     }
     if ($act === 'delete') {
         $id = (int)post('id',0);
         db()->delete('links','id=:id',[':id'=>$id]);
-        flash('ok','已删除'); redirect('links.php');
+        flash('ok','已删除');
+        // 友链删除同样影响所有页面页脚
+        try { (new StaticGenerator())->generateAll(); } catch(Throwable $e){ flash('err','静态生成失败：'.$e->getMessage()); }
+        redirect('links.php');
     }
 }
 

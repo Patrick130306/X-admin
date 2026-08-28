@@ -42,23 +42,27 @@ class StaticGenerator
         $this->assetsDir = CONTENT_PATH . '/assets/' . $this->theme;
     }
 
-    /** 一次性全量生成 */
+    /** 一次性全量生成（每个子方法独立 try-catch，一个失败不中断其余） */
     public function generateAll()
     {
         $this->prepareDirs();
         $this->copyAssets();
         hook()->fire('static.before', ['scope' => 'all']);
 
-        $this->generateIndex();
-        $this->generateCategories();
-        $this->generateTags();
-        $this->generateArticles();
-        $this->generatePages();
-        $this->generateSitemap();
-        $this->generateRss();
-        $this->generateRobots();
-        $this->generateSearchIndex();
-        $this->generateSearch();
+        $safe = function(callable $fn, string $label) {
+            try { $fn(); } catch (Throwable $e) { $this->log[] = "[skip] $label: " . $e->getMessage(); }
+        };
+
+        $safe(fn() => $this->generateIndex(),       'generateIndex');
+        $safe(fn() => $this->generateCategories(),   'generateCategories');
+        $safe(fn() => $this->generateTags(),         'generateTags');
+        $safe(fn() => $this->generateArticles(),    'generateArticles');
+        $safe(fn() => $this->generatePages(),        'generatePages');
+        $safe(fn() => $this->generateSitemap(),      'generateSitemap');
+        $safe(fn() => $this->generateRss(),          'generateRss');
+        $safe(fn() => $this->generateRobots(),       'generateRobots');
+        $safe(fn() => $this->generateSearchIndex(),  'generateSearchIndex');
+        $safe(fn() => $this->generateSearch(),       'generateSearch');
 
         hook()->fire('static.after', ['scope' => 'all', 'log' => &$this->log]);
         return $this->log;
@@ -249,7 +253,21 @@ class StaticGenerator
             $file = $p == 1 ? CONTENT_PATH . '/index.html' : CONTENT_PATH . '/index-' . $p . '.html';
             $this->writeFile($file, $html);
         }
+        // 清理多余分页文件（文章数减少时旧分页不再需要）
+        $this->cleanPagination(CONTENT_PATH, 'index', $pages);
         return $this->log;
+    }
+
+    /** 清理多余的分页文件（前缀匹配，保留 1..$pages 页） */
+    private function cleanPagination($dir, $prefix, $pages)
+    {
+        if (!is_dir($dir)) return;
+        foreach (glob($dir . '/' . $prefix . '-*.html') as $f) {
+            // 从文件名提取页码
+            if (preg_match('#/' . preg_quote($prefix, '#') . '-(\d+)\.html$#', $f, $m)) {
+                if ((int)$m[1] > $pages) @unlink($f);
+            }
+        }
     }
 
     /** 分类列表页 */
@@ -285,6 +303,8 @@ class StaticGenerator
                     : CONTENT_PATH . '/category/' . $cat['slug'] . '-' . $p . '.html';
                 $this->writeFile($file, $html);
             }
+            // 清理该分类的多余分页
+            $this->cleanPagination(CONTENT_PATH . '/category', $cat['slug'], $pages);
         }
         return $this->log;
     }
@@ -324,6 +344,8 @@ class StaticGenerator
                     : CONTENT_PATH . '/tag/' . $tag['slug'] . '-' . $p . '.html';
                 $this->writeFile($file, $html);
             }
+            // 清理该标签的多余分页
+            $this->cleanPagination(CONTENT_PATH . '/tag', $tag['slug'], $pages);
         }
         return $this->log;
     }
@@ -497,11 +519,13 @@ class StaticGenerator
     }
 
     /** 智能增量生成：发布/更新单篇内容时，仅重建受影响的页面
-     * @param int $contentId      内容 ID
+     * @param int $contentId       内容 ID
      * @param string|null $oldSlug 旧别名（slug 变更时传入，用于清理旧静态文件）
+     * @param int $oldCategoryId   旧分类 ID（分类变更时传入，用于重建旧分类页）
+     * @param array $oldTagIds     旧标签 ID 列表（标签变更时传入，用于重建被移除的旧标签页）
      * @return array 生成日志
      */
-    public function generateContent($contentId, $oldSlug = null)
+    public function generateContent($contentId, $oldSlug = null, $oldCategoryId = 0, array $oldTagIds = [])
     {
         $row = db()->one('SELECT * FROM contents WHERE id=:id', [':id' => (int)$contentId]);
         if (!$row) return [];
@@ -523,19 +547,39 @@ class StaticGenerator
             if (is_file($f)) @unlink($f);
         }
 
-        // 重建受影响的列表页与索引文件
-        $this->generateIndex();
+        // 每个子生成方法独立 try-catch，避免一个失败导致其余全部跳过
+        $safe = function(callable $fn, string $label) {
+            try { $fn(); } catch (Throwable $e) { $this->log[] = "[skip] $label: " . $e->getMessage(); }
+        };
+
+        // 重建首页（含分页清理）
+        $safe(fn() => $this->generateIndex(), 'generateIndex');
+
         if ($row['type'] === 'article') {
-            if ($row['category_id']) $this->generateCategories($row['category_id']);
-            // 重建该文章关联的所有标签页
+            $catId = (int)$row['category_id'];
+            // 重建新分类页
+            if ($catId) $safe(fn() => $this->generateCategories($catId), "generateCategories($catId)");
+            // 重建旧分类页（分类变更时，旧分类的文章列表需更新）
+            if ($oldCategoryId && $oldCategoryId !== $catId) {
+                $safe(fn() => $this->generateCategories($oldCategoryId), "generateCategories(old:$oldCategoryId)");
+            }
+            // 重建当前关联的所有标签页
             $tags = db()->all("SELECT t.id FROM tags t JOIN content_tags ct ON ct.tag_id=t.id WHERE ct.content_id=:cid", [':cid' => $row['id']]);
-            foreach ($tags as $tg) $this->generateTags((int)$tg['id']);
+            $curTagIds = array_map(fn($t) => (int)$t['id'], $tags);
+            foreach ($curTagIds as $tid) {
+                $safe(fn() => $this->generateTags($tid), "generateTags($tid)");
+            }
+            // 重建被移除的旧标签页（标签变更时，旧标签的文章列表需更新）
+            $removedTagIds = array_diff($oldTagIds, $curTagIds);
+            foreach ($removedTagIds as $tid) {
+                $safe(fn() => $this->generateTags($tid), "generateTags(old:$tid)");
+            }
             // 重建上一篇/下一篇邻居的文章（邻居链接可能变化）
-            $this->regenerateNeighbors($row);
+            $safe(fn() => $this->regenerateNeighbors($row), 'regenerateNeighbors');
         }
-        $this->generateSitemap();
-        $this->generateRss();
-        $this->generateSearchIndex();
+        $safe(fn() => $this->generateSitemap(),     'generateSitemap');
+        $safe(fn() => $this->generateRss(),          'generateRss');
+        $safe(fn() => $this->generateSearchIndex(),  'generateSearchIndex');
         return $this->log;
     }
 
@@ -551,18 +595,21 @@ class StaticGenerator
         if ($slug && is_dir($dir)) {
             foreach (glob($dir . '/' . preg_quote($slug, '/') . '*.html') as $f) @unlink($f);
         }
-        // 重建受影响列表
-        $this->generateIndex();
+        // 重建受影响列表（独立异常保护）
+        $safe = function(callable $fn, string $label) {
+            try { $fn(); } catch (Throwable $e) { $this->log[] = "[skip] $label: " . $e->getMessage(); }
+        };
+        $safe(fn() => $this->generateIndex(), 'generateIndex');
         if (($row['type'] ?? '') === 'article') {
-            if (!empty($row['category_id'])) $this->generateCategories((int)$row['category_id']);
+            if (!empty($row['category_id'])) $safe(fn() => $this->generateCategories((int)$row['category_id']), 'generateCategories');
             // 重建该文章曾关联的标签页（行已删，无法查 content_tags；全量重建标签页以保稳妥）
-            $this->generateTags();
+            $safe(fn() => $this->generateTags(), 'generateTags');
             // 重建邻居文章
-            $this->regenerateNeighbors($row, true);
+            $safe(fn() => $this->regenerateNeighbors($row, true), 'regenerateNeighbors');
         }
-        $this->generateSitemap();
-        $this->generateRss();
-        $this->generateSearchIndex();
+        $safe(fn() => $this->generateSitemap(),    'generateSitemap');
+        $safe(fn() => $this->generateRss(),         'generateRss');
+        $safe(fn() => $this->generateSearchIndex(), 'generateSearchIndex');
         return $this->log;
     }
 

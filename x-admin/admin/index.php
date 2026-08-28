@@ -33,6 +33,15 @@ if (is_dir(CONTENT_PATH)) {
   <div class="stat"><div class="num"><?= $content_files ?></div><div class="lbl">静态文件</div></div>
 </div>
 
+<div class="quick-actions" style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap">
+  <a class="btn btn-primary" href="article-edit.php" style="padding:12px 24px;font-size:15px">✍ 写文章</a>
+  <a class="btn btn-ghost" href="page-edit.php" style="padding:12px 24px">📄 写单页</a>
+  <a class="btn btn-ghost" href="categories.php" style="padding:12px 24px">📂 分类</a>
+  <a class="btn btn-ghost" href="tags.php" style="padding:12px 24px">🏷 标签</a>
+  <a class="btn btn-ghost" href="menus.php" style="padding:12px 24px">☰ 导航菜单</a>
+  <a class="btn btn-ghost" href="links.php" style="padding:12px 24px">🔗 友链</a>
+</div>
+
 <div class="grid grid-2">
   <div class="card">
     <div class="toolbar"><h2>最近文章</h2><a class="btn-sm btn-primary" href="article-edit.php">+ 写新文章</a></div>

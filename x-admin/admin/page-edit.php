@@ -23,6 +23,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $seoT = trim(post('seo_title','')); $seoK=trim(post('seo_keywords','')); $seoD=trim(post('seo_description',''));
     if ($title==='') { flash('err','请填写标题'); redirect('page-edit.php'.($id?'?id='.$id:'')); }
     $base = make_slug($slugIn !== '' ? $slugIn : $title, 'page');
+    // 插件可拦截 slug 生成（如调用翻译 API 将中文标题翻译为英文 slug）
+    $base = hook()->filter('slug.make', $base, ['title'=>$title, 'type'=>'page', 'id'=>$id, 'input'=>$slugIn]);
     $slug = $base; $i = 2;
     while ((int)db()->val("SELECT id FROM contents WHERE slug=:s AND id<>:id", [':s'=>$slug,':id'=>$id])) {
         $slug = $base . '-' . ($i++);

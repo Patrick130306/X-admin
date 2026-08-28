@@ -7,6 +7,7 @@
  *   content.delete      删除内容时
  *   static.before       生成静态页前
  *   static.after        生成静态页后
+ *   slug.make           生成 slug 时（filter，可修改返回值）
  *   user.login          用户登录
  *   user.logout         用户退出
  *   admin.sidebar       后台侧边栏扩展

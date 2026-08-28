@@ -31,8 +31,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $data = ['name'=>$name,'url'=>$url,'target'=>$target,'parent_id'=>$parent,'sort'=>$sort,'status'=>$status];
         if ($id) { db()->update('menus',$data,'id=:id',[':id'=>$id]); flash('ok','菜单已更新'); }
         else { $data['created_at']=date('Y-m-d H:i:s'); db()->insert('menus',$data); flash('ok','菜单已创建'); }
-        // 导航变化需重新生成所有静态页
-        try { (new StaticGenerator())->generateAll(); } catch(Throwable $e){}
+        // 导航变化需重新生成所有静态页（菜单出现在每个页面 header）
+        try { (new StaticGenerator())->generateAll(); } catch(Throwable $e){ flash('err','静态生成失败：'.$e->getMessage()); }
         redirect('menus.php');
     }
     if ($act === 'delete') {
@@ -41,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         db()->run("DELETE FROM menus WHERE parent_id=:id",[':id'=>$id]);
         db()->delete('menus','id=:id',[':id'=>$id]);
         flash('ok','菜单已删除');
-        try { (new StaticGenerator())->generateAll(); } catch(Throwable $e){}
+        try { (new StaticGenerator())->generateAll(); } catch(Throwable $e){ flash('err','静态生成失败：'.$e->getMessage()); }
         redirect('menus.php');
     }
 }

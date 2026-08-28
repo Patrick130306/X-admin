@@ -120,8 +120,11 @@ textarea{min-height:120px;resize:vertical;line-height:1.6}
 
 /* Tag input */
 .tag-input-wrap{display:flex;flex-wrap:wrap;gap:6px;padding:6px;border:1px solid var(--border);border-radius:8px;min-height:40px;background:#fff}
-.tag-input-wrap .chip-x{background:#eef2ff;color:var(--pri);padding:4px 8px 4px 10px;border-radius:14px;font-size:12px;display:inline-flex;align-items:center;gap:4px}
-.tag-input-wrap .chip-x b{cursor:pointer;color:var(--pri-d)}
+.tag-input-wrap .chip-x{background:#f3f4f6;color:#6b7280;padding:4px 8px 4px 10px;border-radius:14px;font-size:12px;display:inline-flex;align-items:center;gap:4px;cursor:pointer;transition:background .15s,color .15s}
+.tag-input-wrap .chip-x:hover{background:#e5e7eb}
+.tag-input-wrap .chip-x.selected{background:#eef2ff;color:var(--pri);font-weight:600}
+.tag-input-wrap .chip-x b{cursor:pointer;color:inherit;opacity:.6;font-weight:normal}
+.tag-input-wrap .chip-x b:hover{opacity:1}
 .tag-input-wrap input{border:none!important;box-shadow:none!important;flex:1;min-width:120px;padding:4px 8px!important}
 
 .upload-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
