@@ -88,9 +88,8 @@ try {
     // 数据库写入失败不影响文件可用性
 }
 
-// 构造访问 URL
-$baseUrl = rtrim(setting('site_url', SITE_URL), '/');
-$url = $baseUrl . '/uploads/' . $relPath;
+// 构造访问 URL（相对路径，不绑定域名，静态站点迁移后仍然有效）
+$url = 'uploads/' . $relPath;
 
 json_out([
     'url'      => $url,

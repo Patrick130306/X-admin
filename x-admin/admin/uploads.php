@@ -28,7 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $mime = function_exists('mime_content_type') ? mime_content_type($dest) : $f['type'];
         $relPath = $subDir.'/'.$name;
         db()->insert('uploads',['name'=>$orig,'path'=>$relPath,'size'=>$f['size'],'mime'=>$mime,'created_at'=>date('Y-m-d H:i:s')]);
-        $url = setting('site_url', SITE_URL).'/uploads/'.$relPath;
+        $url = 'uploads/'.$relPath;
         flash('ok','上传成功，URL：'.$url);
         redirect('uploads.php');
     }
@@ -46,7 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $uploads = db()->all("SELECT * FROM uploads ORDER BY id DESC LIMIT 100");
-$upUrl = setting('site_url', SITE_URL).'/uploads';
+$upUrl = 'uploads';
 $totalSize = 0;
 if (is_dir(UPLOADS_PATH)) {
     $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(UPLOADS_PATH, FilesystemIterator::SKIP_DOTS));

@@ -11,15 +11,26 @@ $tag_cnt       = db()->count('tags');
 $link_cnt      = db()->count('links');
 $draft_cnt     = db()->count('contents', "type='article' AND status='draft'");
 $pub_cnt       = db()->count('contents', "type='article' AND status='published'");
-$total_views   = (int)db()->val("SELECT COALESCE(SUM(views),0) FROM contents WHERE type='article'");
+$total_views   = (int)db()->val("SELECT COALESCE(SUM(views),0) FROM contents WHERE type='article' AND status='published'");
 
-// 最近 7 天文章数
-$recent = db()->all("SELECT id,title,slug,status,views,published_at,created_at FROM contents ORDER BY id DESC LIMIT 8");
+// 最近文章（仅文章，不含单页）
+$recent = db()->all("SELECT id,title,slug,status,views,published_at,created_at FROM contents WHERE type='article' ORDER BY id DESC LIMIT 8");
 
 $db_size = is_file(DB_FILE) ? size_h(filesize(DB_FILE)) : '0 B';
 $content_files = 0;
 if (is_dir(CONTENT_PATH)) {
-    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(CONTENT_PATH, FilesystemIterator::SKIP_DOTS)) as $f) {
+    // 仅统计静态生成器产出的文件，排除 uploads（用户上传）、docs/code-wiki（文档）等非生成目录
+    $skipDirs = ['uploads', 'docs', 'code-wiki', 'node_modules', '.git'];
+    $it = new RecursiveIteratorIterator(
+        new RecursiveCallbackFilterIterator(
+            new RecursiveDirectoryIterator(CONTENT_PATH, FilesystemIterator::SKIP_DOTS),
+            function ($file) use ($skipDirs) {
+                if ($file->isDir()) return !in_array($file->getFilename(), $skipDirs);
+                return true;
+            }
+        )
+    );
+    foreach ($it as $f) {
         if ($f->isFile()) $content_files++;
     }
 }
@@ -29,6 +40,7 @@ if (is_dir(CONTENT_PATH)) {
   <div class="stat"><div class="num"><?= $page_cnt ?></div><div class="lbl">单页</div></div>
   <div class="stat"><div class="num"><?= $cat_cnt ?></div><div class="lbl">分类</div></div>
   <div class="stat"><div class="num"><?= $tag_cnt ?></div><div class="lbl">标签</div></div>
+  <div class="stat"><div class="num"><?= $link_cnt ?></div><div class="lbl">友情链接</div></div>
   <div class="stat"><div class="num"><?= $total_views ?></div><div class="lbl">总阅读量</div></div>
   <div class="stat"><div class="num"><?= $content_files ?></div><div class="lbl">静态文件</div></div>
 </div>
